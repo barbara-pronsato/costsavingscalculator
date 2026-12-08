@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payment Cost Savings Calculator</title>
+<meta name="claude:search" content="An interactive cost savings calculator for payment processing. Enter monthly revenue, number of payments and the share paid by ACH, then compare against another processor's card and ACH rates. Cards cost the customer 3 percent and ACH costs the merchant 0.5 percent. Similar to a processing fee savings estimator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one centered column. Inputs, then who pays what, then results, then processor comparison. */
+:root{--bg:#f6f7f5;--surface:#fff;--ink:#14231d;--muted:#5d6b65;--line:#dde3df;--accent:#0f6b4f;--accent-ink:#fff;--good:#0f6b4f;--good-bg:#e3f2ea;--display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;--body:"Instrument Sans","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1714;--surface:#17221d;--ink:#e8f0ec;--muted:#9bada5;--line:#2a3a33;--accent:#4cc79b;--accent-ink:#06150f;--good:#6fdcb3;--good-bg:#173226}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1714;--surface:#17221d;--ink:#e8f0ec;--muted:#9bada5;--line:#2a3a33;--accent:#4cc79b;--accent-ink:#06150f;--good:#6fdcb3;--good-bg:#173226}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:880px;margin:0 auto;padding:32px 16px 56px;display:flex;flex-direction:column;gap:20px}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:0}
+h1{font:700 clamp(30px,5vw,44px)/1.1 var(--display);margin:4px 0 8px;text-wrap:balance}
+.lede{color:var(--muted);margin:0;max-width:60ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+h2{font:600 20px/1.2 var(--display);margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 16px;font-size:15px}
+</style>
+<main class="wrap">
+  <header>
+    <p class="eyebrow">Calculator</p>
+    <h1>Cost Savings Calculator</h1>
+  </header>
+
+<style>
+.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label{font-size:14px;font-weight:600}
+.box{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;min-width:0}
+.box:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.box span{color:var(--muted);font-weight:600}
+.box input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:500 18px var(--body);padding:11px 8px;outline:none}
+.slider{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}
+.slider .row{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;font-weight:600}
+.slider output{font:600 18px var(--display)}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:0}
+input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+</style>
+  <section class="card" aria-labelledby="h-in">
+    <h2 id="h-in">How much do you currently process each month?</h2>
+    <p class="sub">Starting values are examples. Replace them with your own.</p>
+    <div class="inputs">
+      <div class="field"><label for="rev">Revenue / month</label><div class="box"><span>$</span><input id="rev" type="number" inputmode="decimal" min="0" step="100" value="50000"></div></div>
+      <div class="field"><label for="cnt"># Payments / month</label><div class="box"><input id="cnt" type="number" inputmode="numeric" min="0" step="1" value="250"></div></div>
+      <div class="slider"><div class="row"><label for="ach">ACH volume</label><output id="achOut" for="ach">25%</output></div><input id="ach" type="range" min="0" max="100" step="1" value="25"></div>
+    </div>
+  </section>
+
+<style>
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.col{border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.col h3{margin:0;font:600 15px var(--body);color:var(--muted)}
+.rate{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.rate b{font:600 24px var(--display)}
+.rate span{font-size:14px}
+.rate small{display:block;color:var(--muted);font-size:13px}
+.rate.off b{color:var(--muted);font-weight:500}
+@media (max-width:460px){.cols{grid-template-columns:1fr}}
+</style>
+  <section class="card" aria-labelledby="h-rates">
+    <h2 id="h-rates">Who pays what</h2>
+    <p class="sub">Customers who choose a card cover the card fee. You cover the ACH fee.</p>
+    <div class="cols">
+      <div class="col"><h3>Customer</h3>
+        <div class="rate"><span>Cards<small id="custCardAmt"></small></span><b>3%</b></div>
+        <div class="rate off"><span>ACH</span><b>-</b></div>
+      </div>
+      <div class="col"><h3>You</h3>
+        <div class="rate off"><span>Cards</span><b>-</b></div>
+        <div class="rate"><span>ACH<small id="youAchAmt"></small></span><b>0.5%</b></div>
+      </div>
+    </div>
+  </section>
+
+<style>
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:16px}
+.tile p{margin:0;font-size:14px;color:var(--muted)}
+.tile strong{display:block;font:700 30px/1.2 var(--display);margin-top:4px}
+.tile.save{background:var(--good-bg);border-color:transparent}
+.tile.save p{color:var(--good)}
+.tile.save strong{color:var(--good)}
+.tile small{color:var(--muted);font-size:13px}
+.note{font-size:13px;color:var(--muted);margin:14px 0 0}
+</style>
+  <section class="card" aria-labelledby="h-res" aria-live="polite">
+    <h2 id="h-res">Your estimate</h2>
+    <p class="sub" id="vs">Compared with your selected processor below.</p>
+    <div class="res">
+      <div class="tile"><p>Processing fees (estimated)</p><strong id="fees">$0</strong><small>per month, paid by you</small></div>
+      <div class="tile"><p>Effective rate (estimated)</p><strong id="eff">0%</strong><small>of monthly revenue</small></div>
+      <div class="tile save"><p>Save up to</p><strong id="saveM">$0</strong><small>per month</small></div>
+      <div class="tile save"><p>Save up to</p><strong id="saveY">$0</strong><small>per year</small></div>
+    </div>
+    <p class="note" id="assume"></p>
+  </section>
+
+<style>
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px;min-width:560px}
+th,td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right}
+tr.pick{cursor:pointer}
+tr.pick:hover{background:var(--bg)}
+tr.sel{background:var(--bg)}
+tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.radio{display:flex;align-items:center;gap:10px}
+.radio input{accent-color:var(--accent);width:18px;height:18px;margin:0}
+.mini{width:68px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:500 15px var(--body);padding:6px 8px}
+.mini:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.cust{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
+.cust i{font-style:normal;color:var(--muted);font-size:13px}
+</style>
+  <section class="card" aria-labelledby="h-proc">
+    <h2 id="h-proc">Compare against your processor</h2>
+    <p class="sub">Pick the one closest to what you pay now, or enter your own rates.</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Processor</th><th>Cards</th><th>ACH</th><th class="n">Fees / month</th><th class="n">Effective rate</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="note">Example rates for comparison. These are not quotes from any company. Card fees on the other processors apply to your card volume, plus the fixed amount on each card payment.</p>
+  </section>
+</main>
+
+<script>
+(function(){
+  var YOU_ACH = 0.005, CUST_CARD = 0.03;
+  var presets = [
+    {name:"Processor A", card:2.99, fix:0,  ach:1.0},
+    {name:"Processor B", card:2.9,  fix:30, ach:1.2},
+    {name:"Processor C", card:3.3,  fix:30, ach:1.0}
+  ];
+  var custom = {name:"Custom price", card:2.9, fix:30, ach:1.2};
+  var selected = 1;
+
+  var $ = function(id){return document.getElementById(id)};
+  var money = function(v,d){return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:d||0,maximumFractionDigits:d||0}).format(v)};
+  var pct = function(v){return (Math.round(v*100)/100)+"%"};
+  var num = function(el){var v=parseFloat(el.value);return isFinite(v)&&v>0?v:0};
+
+  function vals(){
+    var rev=num($("rev")), cnt=num($("cnt")), ach=Math.min(100,Math.max(0,num($("ach"))))/100;
+    return {rev:rev,cnt:cnt,ach:ach,cardVol:rev*(1-ach),achVol:rev*ach,cardCnt:cnt*(1-ach)};
+  }
+  function feesFor(p,v){return v.cardVol*p.card/100 + v.cardCnt*p.fix/100 + v.achVol*p.ach/100}
+
+  function buildRows(){
+    var h="";
+    presets.concat([custom]).forEach(function(p,i){
+      var isC = i===presets.length;
+      var cardCell = isC
+        ? '<div class="cust"><input class="mini" id="cCard" type="number" step="0.01" min="0" value="'+p.card+'" aria-label="Custom card percent"><i>% +</i><input class="mini" id="cFix" type="number" step="1" min="0" value="'+p.fix+'" aria-label="Custom fixed cents per card payment"><i>¢</i></div>'
+        : pct(p.card)+(p.fix?" + "+p.fix+"¢":"");
+      var achCell = isC
+        ? '<div class="cust"><input class="mini" id="cAch" type="number" step="0.01" min="0" value="'+p.ach+'" aria-label="Custom ACH percent"><i>%</i></div>'
+        : pct(p.ach);
+      h+='<tr class="pick" data-i="'+i+'"><td><label class="radio"><input type="radio" name="proc" value="'+i+'" aria-label="Compare against '+p.name+'">'+p.name+'</label></td><td>'+cardCell+'</td><td>'+achCell+'</td><td class="n" id="f'+i+'"></td><td class="n" id="e'+i+'"></td></tr>';
+    });
+    $("rows").innerHTML=h;
+    $("rows").addEventListener("click",function(e){
+      var tr=e.target.closest("tr.pick"); if(!tr) return;
+      selected=+tr.dataset.i; update();
+    });
+    $("rows").addEventListener("input",function(e){
+      var id=e.target.id; if(!id) return;
+      var v=parseFloat(e.target.value); v=isFinite(v)&&v>=0?v:0;
+      if(id==="cCard")custom.card=v; if(id==="cFix")custom.fix=v; if(id==="cAch")custom.ach=v;
+      selected=presets.length; update();
+    });
+  }
+
+  function update(){
+    var v=vals();
+    $("achOut").textContent=Math.round(v.ach*100)+"%";
+    var yours=v.achVol*YOU_ACH;
+    var custCards=v.cardVol*CUST_CARD;
+    $("fees").textContent=money(yours);
+    $("eff").textContent=(v.rev? (yours/v.rev*100).toFixed(2):"0.00")+"%";
+    $("custCardAmt").textContent=money(custCards)+" / month on "+money(v.cardVol)+" in cards";
+    $("youAchAmt").textContent=money(yours)+" / month on "+money(v.achVol)+" in ACH";
+
+    presets.concat([custom]).forEach(function(p,i){
+      var f=feesFor(p,v);
+      $("f"+i).textContent=money(f);
+      $("e"+i).textContent=(v.rev?(f/v.rev*100).toFixed(2):"0.00")+"%";
+    });
+    document.querySelectorAll("#rows tr").forEach(function(tr,i){
+      tr.classList.toggle("sel",i===selected);
+      tr.querySelector('input[type=radio]').checked=(i===selected);
+    });
+    var cur=(selected<presets.length?presets[selected]:custom);
+    var save=Math.max(0,feesFor(cur,v)-yours);
+    $("saveM").textContent=money(save);
+    $("saveY").textContent=money(save*12);
+    $("vs").textContent="Compared with "+cur.name+" ("+pct(cur.card)+(cur.fix?" + "+cur.fix+"¢":"")+" cards, "+pct(cur.ach)+" ACH).";
+    $("assume").textContent="Estimates assume "+Math.round((1-v.ach)*100)+"% of volume is paid by card and "+Math.round(v.ach*100)+"% by ACH. Customers pay 3% on card payments and you pay 0.5% on ACH payments. Taxes, refunds and chargebacks are not included.";
+  }
+
+  buildRows();
+  ["rev","cnt","ach"].forEach(function(id){$(id).addEventListener("input",update)});
+  update();
+})();
+</script>
+</body>
+</html>
